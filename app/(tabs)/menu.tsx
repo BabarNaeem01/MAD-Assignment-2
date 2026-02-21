@@ -15,6 +15,7 @@ import * as Haptics from "expo-haptics";
 import Colors from "@/constants/colors";
 import { useApp } from "@/lib/store";
 import { MENU_ITEMS, CATEGORIES, MenuItem, formatPrice } from "@/lib/data";
+import { getMenuImage } from "@/lib/images";
 
 function MenuItemCard({ item }: { item: MenuItem }) {
   const { addToCart, cart } = useApp();
@@ -32,7 +33,7 @@ function MenuItemCard({ item }: { item: MenuItem }) {
       style={[styles.menuCard, isRamadan && styles.menuCardRamadan]}
       onPress={() => router.push(`/menu-item/${item.id}`)}
     >
-      <Image source={{ uri: item.image }} style={styles.menuImage} contentFit="cover" />
+      <Image source={getMenuImage(item.id)} style={styles.menuImage} contentFit="cover" />
       <View style={styles.menuInfo}>
         <View style={styles.menuHeader}>
           <Text style={styles.menuName} numberOfLines={1}>{item.name}</Text>

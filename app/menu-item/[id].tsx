@@ -17,6 +17,7 @@ import * as Haptics from "expo-haptics";
 import Colors from "@/constants/colors";
 import { useApp } from "@/lib/store";
 import { MENU_ITEMS, formatPrice } from "@/lib/data";
+import { getMenuImage } from "@/lib/images";
 
 const { width } = Dimensions.get("window");
 
@@ -46,7 +47,7 @@ export default function MenuItemDetail() {
     <View style={styles.container}>
       <ScrollView showsVerticalScrollIndicator={false} bounces={false}>
         <View style={styles.imageContainer}>
-          <Image source={{ uri: item.image }} style={styles.image} contentFit="cover" />
+          <Image source={getMenuImage(item.id)} style={styles.image} contentFit="cover" />
           <LinearGradient
             colors={["rgba(0,0,0,0.4)", "transparent", "transparent", "rgba(0,0,0,0.6)"]}
             style={StyleSheet.absoluteFill}

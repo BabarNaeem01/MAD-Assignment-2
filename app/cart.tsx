@@ -16,6 +16,7 @@ import * as Haptics from "expo-haptics";
 import Colors from "@/constants/colors";
 import { useApp } from "@/lib/store";
 import { CartItem, formatPrice } from "@/lib/data";
+import { getMenuImage } from "@/lib/images";
 
 const PAYMENT_METHODS = [
   { key: "jazzcash" as const, label: "JazzCash", icon: "phone-portrait-outline", color: "#E2001A" },
@@ -28,7 +29,7 @@ function CartItemRow({ item }: { item: CartItem }) {
 
   return (
     <View style={styles.cartItem}>
-      <Image source={{ uri: item.menuItem.image }} style={styles.itemImage} contentFit="cover" />
+      <Image source={getMenuImage(item.menuItem.id)} style={styles.itemImage} contentFit="cover" />
       <View style={styles.itemInfo}>
         <Text style={styles.itemName}>{item.menuItem.name}</Text>
         <Text style={styles.itemPrice}>{formatPrice(item.menuItem.price * item.quantity)}</Text>

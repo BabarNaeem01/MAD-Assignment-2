@@ -18,6 +18,9 @@ import * as Haptics from "expo-haptics";
 import Colors from "@/constants/colors";
 import { useApp } from "@/lib/store";
 import { MENU_ITEMS, formatPrice } from "@/lib/data";
+import { getMenuImage } from "@/lib/images";
+
+const heroBanner = require("../../assets/images/hero-banner.png");
 
 const { width } = Dimensions.get("window");
 
@@ -30,7 +33,7 @@ function SpecialCard({ item, index }: { item: typeof MENU_ITEMS[0]; index: numbe
         style={styles.specialCard}
         onPress={() => router.push(`/menu-item/${item.id}`)}
       >
-        <Image source={{ uri: item.image }} style={styles.specialImage} contentFit="cover" />
+        <Image source={getMenuImage(item.id)} style={styles.specialImage} contentFit="cover" />
         <LinearGradient
           colors={["transparent", "rgba(0,0,0,0.8)"]}
           style={styles.specialGradient}
@@ -67,7 +70,7 @@ function RamadanCard({ item, index }: { item: typeof MENU_ITEMS[0]; index: numbe
         style={styles.ramadanCard}
         onPress={() => router.push(`/menu-item/${item.id}`)}
       >
-        <Image source={{ uri: item.image }} style={styles.ramadanImage} contentFit="cover" />
+        <Image source={getMenuImage(item.id)} style={styles.ramadanImage} contentFit="cover" />
         <View style={styles.ramadanInfo}>
           <Text style={styles.ramadanName} numberOfLines={1}>{item.name}</Text>
           <Text style={styles.ramadanDesc} numberOfLines={2}>{item.description}</Text>
@@ -126,7 +129,7 @@ export default function HomeScreen() {
 
       <Pressable style={styles.heroBanner} onPress={() => router.push("/(tabs)/menu")}>
         <Image
-          source={{ uri: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=800" }}
+          source={heroBanner}
           style={styles.heroImage}
           contentFit="cover"
         />
@@ -243,7 +246,7 @@ export default function HomeScreen() {
               style={styles.popularCard}
               onPress={() => router.push(`/menu-item/${item.id}`)}
             >
-              <Image source={{ uri: item.image }} style={styles.popularImage} contentFit="cover" />
+              <Image source={getMenuImage(item.id)} style={styles.popularImage} contentFit="cover" />
               <View style={styles.popularInfo}>
                 <Text style={styles.popularName} numberOfLines={1}>{item.name}</Text>
                 <View style={styles.popularMeta}>
