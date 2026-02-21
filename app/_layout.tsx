@@ -56,6 +56,15 @@ function RootLayoutNav() {
           presentation: "modal",
         }}
       />
+      <Stack.Screen
+        name="dashboard"
+        options={{
+          title: "Dashboard",
+          headerStyle: { backgroundColor: Colors.background },
+          headerTintColor: Colors.text,
+          headerTitleStyle: { fontFamily: "PlayfairDisplay_600SemiBold" },
+        }}
+      />
     </Stack>
   );
 }

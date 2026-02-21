@@ -17,7 +17,7 @@ import Animated, { FadeInDown } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 import Colors from "@/constants/colors";
 import { useApp } from "@/lib/store";
-import { MENU_ITEMS } from "@/lib/data";
+import { MENU_ITEMS, formatPrice } from "@/lib/data";
 
 const { width } = Dimensions.get("window");
 
@@ -41,7 +41,7 @@ function SpecialCard({ item, index }: { item: typeof MENU_ITEMS[0]; index: numbe
         </View>
         <View style={styles.specialInfo}>
           <Text style={styles.specialName}>{item.name}</Text>
-          <Text style={styles.specialPrice}>${item.price.toFixed(2)}</Text>
+          <Text style={styles.specialPrice}>{formatPrice(item.price)}</Text>
         </View>
         <Pressable
           style={styles.specialAddBtn}
@@ -58,10 +58,41 @@ function SpecialCard({ item, index }: { item: typeof MENU_ITEMS[0]; index: numbe
   );
 }
 
+function RamadanCard({ item, index }: { item: typeof MENU_ITEMS[0]; index: number }) {
+  const { addToCart } = useApp();
+
+  return (
+    <Animated.View entering={Platform.OS !== "web" ? FadeInDown.delay(index * 100).springify() : undefined}>
+      <Pressable
+        style={styles.ramadanCard}
+        onPress={() => router.push(`/menu-item/${item.id}`)}
+      >
+        <Image source={{ uri: item.image }} style={styles.ramadanImage} contentFit="cover" />
+        <View style={styles.ramadanInfo}>
+          <Text style={styles.ramadanName} numberOfLines={1}>{item.name}</Text>
+          <Text style={styles.ramadanDesc} numberOfLines={2}>{item.description}</Text>
+          <Text style={styles.ramadanPrice}>{formatPrice(item.price)}</Text>
+        </View>
+        <Pressable
+          style={styles.ramadanAddBtn}
+          onPress={(e) => {
+            e.stopPropagation();
+            addToCart(item);
+            if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          }}
+        >
+          <Ionicons name="add" size={18} color={Colors.white} />
+        </Pressable>
+      </Pressable>
+    </Animated.View>
+  );
+}
+
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { isLoggedIn, user, loadStoredData, getCartCount } = useApp();
-  const specials = MENU_ITEMS.filter((item) => item.isSpecial);
+  const specials = MENU_ITEMS.filter((item) => item.isSpecial && item.category !== "ramadan");
+  const ramadanItems = MENU_ITEMS.filter((item) => item.category === "ramadan");
   const cartCount = getCartCount();
 
   useEffect(() => {
@@ -79,7 +110,7 @@ export default function HomeScreen() {
       <View style={[styles.header, { paddingTop: (insets.top || webTopInset) + 12 }]}>
         <View>
           <Text style={styles.greeting}>
-            {isLoggedIn ? `Welcome, ${user?.name}` : "Welcome"}
+            {isLoggedIn ? `Welcome Ramadan, ${user?.name}` : "Welcome"}
           </Text>
           <Text style={styles.restaurantName}>Taj Mahal</Text>
         </View>
@@ -104,8 +135,8 @@ export default function HomeScreen() {
           style={styles.heroGradient}
         />
         <View style={styles.heroContent}>
-          <Text style={styles.heroTitle}>Authentic Indian Cuisine</Text>
-          <Text style={styles.heroSubtitle}>Experience the flavors of India</Text>
+          <Text style={styles.heroTitle}>Authentic Pakistani Cuisine</Text>
+          <Text style={styles.heroSubtitle}>Experience the rich flavors of Pakistan</Text>
           <View style={styles.heroBtn}>
             <Text style={styles.heroBtnText}>Explore Menu</Text>
             <Ionicons name="arrow-forward" size={16} color={Colors.white} />
@@ -155,6 +186,36 @@ export default function HomeScreen() {
         </Pressable>
       </View>
 
+      <View style={styles.ramadanBanner}>
+        <LinearGradient
+          colors={["#1B4332", "#2D6A4F"]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.ramadanBannerGradient}
+        >
+          <View style={styles.ramadanBannerContent}>
+            <Ionicons name="moon-outline" size={28} color="#F0D48A" />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.ramadanBannerTitle}>Ramadan Specials</Text>
+              <Text style={styles.ramadanBannerText}>Special Iftar & Sehri deals available now</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color="#F0D48A" />
+          </View>
+        </LinearGradient>
+      </View>
+
+      <View style={styles.section}>
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Ramadan Menu</Text>
+          <Pressable onPress={() => router.push("/(tabs)/menu")}>
+            <Text style={styles.seeAll}>See All</Text>
+          </Pressable>
+        </View>
+        {ramadanItems.map((item, index) => (
+          <RamadanCard key={item.id} item={item} index={index} />
+        ))}
+      </View>
+
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Today's Specials</Text>
@@ -174,9 +235,9 @@ export default function HomeScreen() {
       </View>
 
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Popular Dishes</Text>
+        <Text style={styles.sectionTitlePadded}>Popular Dishes</Text>
         <View style={styles.popularGrid}>
-          {MENU_ITEMS.filter((i) => i.rating >= 4.7).slice(0, 4).map((item) => (
+          {MENU_ITEMS.filter((i) => i.rating >= 4.8 && i.category !== "ramadan").slice(0, 4).map((item) => (
             <Pressable
               key={item.id}
               style={styles.popularCard}
@@ -188,7 +249,7 @@ export default function HomeScreen() {
                 <View style={styles.popularMeta}>
                   <Ionicons name="star" size={12} color={Colors.star} />
                   <Text style={styles.popularRating}>{item.rating}</Text>
-                  <Text style={styles.popularPrice}>${item.price.toFixed(2)}</Text>
+                  <Text style={styles.popularPrice}>{formatPrice(item.price)}</Text>
                 </View>
               </View>
             </Pressable>
@@ -202,6 +263,7 @@ export default function HomeScreen() {
           <Text style={styles.infoTitle}>Opening Hours</Text>
           <Text style={styles.infoText}>Mon-Fri: 11:00 AM - 10:00 PM</Text>
           <Text style={styles.infoText}>Sat-Sun: 10:00 AM - 11:00 PM</Text>
+          <Text style={[styles.infoText, { color: Colors.primary, fontWeight: "600", marginTop: 4 }]}>Ramadan: Iftar Buffet 5:30 PM - 9:30 PM</Text>
         </View>
       </View>
     </ScrollView>
@@ -310,7 +372,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-around",
     paddingHorizontal: 20,
-    marginBottom: 24,
+    marginBottom: 20,
   },
   quickAction: {
     alignItems: "center",
@@ -328,6 +390,30 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: Colors.textSecondary,
   },
+  ramadanBanner: {
+    marginHorizontal: 20,
+    borderRadius: 16,
+    overflow: "hidden",
+    marginBottom: 24,
+  },
+  ramadanBannerGradient: {
+    padding: 16,
+  },
+  ramadanBannerContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+  },
+  ramadanBannerTitle: {
+    fontSize: 17,
+    fontFamily: "PlayfairDisplay_700Bold",
+    color: "#F0D48A",
+  },
+  ramadanBannerText: {
+    fontSize: 13,
+    color: "rgba(240,212,138,0.8)",
+    marginTop: 2,
+  },
   section: {
     marginBottom: 24,
   },
@@ -339,6 +425,11 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   sectionTitle: {
+    fontSize: 20,
+    fontFamily: "PlayfairDisplay_700Bold",
+    color: Colors.text,
+  },
+  sectionTitlePadded: {
     fontSize: 20,
     fontFamily: "PlayfairDisplay_700Bold",
     color: Colors.text,
@@ -414,6 +505,58 @@ const styles = StyleSheet.create({
     height: 36,
     borderRadius: 18,
     backgroundColor: Colors.primary,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  ramadanCard: {
+    flexDirection: "row",
+    marginHorizontal: 20,
+    marginBottom: 10,
+    backgroundColor: Colors.surface,
+    borderRadius: 14,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "#E8DCC8",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  ramadanImage: {
+    width: 90,
+    height: 90,
+  },
+  ramadanInfo: {
+    flex: 1,
+    padding: 10,
+    justifyContent: "center",
+  },
+  ramadanName: {
+    fontSize: 14,
+    fontFamily: "PlayfairDisplay_600SemiBold",
+    color: Colors.text,
+  },
+  ramadanDesc: {
+    fontSize: 11,
+    color: Colors.textSecondary,
+    marginTop: 2,
+    lineHeight: 15,
+  },
+  ramadanPrice: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#1B4332",
+    marginTop: 4,
+  },
+  ramadanAddBtn: {
+    position: "absolute",
+    right: 8,
+    bottom: 8,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: "#1B4332",
     justifyContent: "center",
     alignItems: "center",
   },

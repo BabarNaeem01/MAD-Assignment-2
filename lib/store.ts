@@ -1,13 +1,14 @@
 import { createContext, useContext, useState, useCallback, useMemo, ReactNode } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React from "react";
-import { CartItem, MenuItem, Order, Reservation } from "./data";
+import { CartItem, MenuItem, Order, Reservation, UserRole, ADMIN_CREDENTIALS, MANAGER_CREDENTIALS } from "./data";
 import * as Crypto from "expo-crypto";
 
 interface User {
   name: string;
   email: string;
   phone: string;
+  role: UserRole;
 }
 
 interface AppState {
@@ -28,9 +29,10 @@ interface AppContextValue extends AppState {
   clearCart: () => void;
   getCartTotal: () => number;
   getCartCount: () => number;
-  placeOrder: () => Promise<Order | null>;
+  placeOrder: (paymentMethod: "jazzcash" | "easypaisa" | "cod") => Promise<Order | null>;
   makeReservation: (date: string, time: string, partySize: number, seating: "indoor" | "outdoor" | "private") => Promise<Reservation>;
   cancelReservation: (id: string) => void;
+  updateOrderStatus: (orderId: string, status: Order["status"]) => void;
   loadStoredData: () => Promise<void>;
 }
 
@@ -67,8 +69,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const login = useCallback(async (email: string, _password: string): Promise<boolean> => {
+  const login = useCallback(async (email: string, password: string): Promise<boolean> => {
     try {
+      let role: UserRole = "customer";
+
+      if (email === ADMIN_CREDENTIALS.email && password === ADMIN_CREDENTIALS.password) {
+        role = "admin";
+      } else if (email === MANAGER_CREDENTIALS.email && password === MANAGER_CREDENTIALS.password) {
+        role = "manager";
+      }
+
+      if (role !== "customer") {
+        const newUser: User = { name: role === "admin" ? "Admin" : "Manager", email, phone: "", role };
+        await AsyncStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(newUser));
+        setUser(newUser);
+        setIsLoggedIn(true);
+        return true;
+      }
+
       const storedUser = await AsyncStorage.getItem(STORAGE_KEYS.USER);
       if (storedUser) {
         const parsed = JSON.parse(storedUser);
@@ -78,7 +96,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           return true;
         }
       }
-      const newUser: User = { name: email.split("@")[0], email, phone: "" };
+      const newUser: User = { name: email.split("@")[0], email, phone: "", role: "customer" };
       await AsyncStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(newUser));
       setUser(newUser);
       setIsLoggedIn(true);
@@ -90,7 +108,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const register = useCallback(async (name: string, email: string, phone: string, _password: string): Promise<boolean> => {
     try {
-      const newUser: User = { name, email, phone };
+      const newUser: User = { name, email, phone, role: "customer" };
       await AsyncStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(newUser));
       setUser(newUser);
       setIsLoggedIn(true);
@@ -143,13 +161,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return cart.reduce((sum, c) => sum + c.quantity, 0);
   }, [cart]);
 
-  const placeOrder = useCallback(async (): Promise<Order | null> => {
+  const placeOrder = useCallback(async (paymentMethod: "jazzcash" | "easypaisa" | "cod"): Promise<Order | null> => {
     if (cart.length === 0) return null;
     const order: Order = {
       id: Crypto.randomUUID(),
       items: [...cart],
       total: cart.reduce((sum, c) => sum + c.menuItem.price * c.quantity, 0),
       status: "preparing",
+      paymentMethod,
       createdAt: new Date().toISOString(),
     };
     const updatedOrders = [order, ...orders];
@@ -183,6 +202,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     AsyncStorage.setItem(STORAGE_KEYS.RESERVATIONS, JSON.stringify(updated));
   }, [reservations]);
 
+  const updateOrderStatus = useCallback((orderId: string, status: Order["status"]) => {
+    const updated = orders.map((o) =>
+      o.id === orderId ? { ...o, status } : o
+    );
+    setOrders(updated);
+    AsyncStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(updated));
+  }, [orders]);
+
   const value = useMemo(
     () => ({
       user,
@@ -202,9 +229,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       placeOrder,
       makeReservation,
       cancelReservation,
+      updateOrderStatus,
       loadStoredData,
     }),
-    [user, cart, orders, reservations, isLoggedIn, login, register, logout, addToCart, removeFromCart, updateCartQuantity, clearCart, getCartTotal, getCartCount, placeOrder, makeReservation, cancelReservation, loadStoredData]
+    [user, cart, orders, reservations, isLoggedIn, login, register, logout, addToCart, removeFromCart, updateCartQuantity, clearCart, getCartTotal, getCartCount, placeOrder, makeReservation, cancelReservation, updateOrderStatus, loadStoredData]
   );
 
   return React.createElement(AppContext.Provider, { value }, children);

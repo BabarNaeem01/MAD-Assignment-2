@@ -14,7 +14,7 @@ import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
 import Colors from "@/constants/colors";
 import { useApp } from "@/lib/store";
-import { MENU_ITEMS, CATEGORIES, MenuItem } from "@/lib/data";
+import { MENU_ITEMS, CATEGORIES, MenuItem, formatPrice } from "@/lib/data";
 
 function MenuItemCard({ item }: { item: MenuItem }) {
   const { addToCart, cart } = useApp();
@@ -25,9 +25,11 @@ function MenuItemCard({ item }: { item: MenuItem }) {
     if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   };
 
+  const isRamadan = item.category === "ramadan";
+
   return (
     <Pressable
-      style={styles.menuCard}
+      style={[styles.menuCard, isRamadan && styles.menuCardRamadan]}
       onPress={() => router.push(`/menu-item/${item.id}`)}
     >
       <Image source={{ uri: item.image }} style={styles.menuImage} contentFit="cover" />
@@ -39,10 +41,15 @@ function MenuItemCard({ item }: { item: MenuItem }) {
               <Ionicons name="leaf" size={10} color="#2ECC71" />
             </View>
           )}
+          {isRamadan && (
+            <View style={styles.ramadanBadge}>
+              <Ionicons name="moon" size={10} color="#1B4332" />
+            </View>
+          )}
         </View>
         <Text style={styles.menuDesc} numberOfLines={2}>{item.description}</Text>
         <View style={styles.menuFooter}>
-          <Text style={styles.menuPrice}>${item.price.toFixed(2)}</Text>
+          <Text style={styles.menuPrice}>{formatPrice(item.price)}</Text>
           <View style={styles.menuMeta}>
             <Ionicons name="star" size={12} color={Colors.star} />
             <Text style={styles.menuRating}>{item.rating}</Text>
@@ -115,16 +122,27 @@ export default function MenuScreen() {
               style={[
                 styles.categoryChip,
                 activeCategory === item.key && styles.categoryChipActive,
+                item.key === "ramadan" && activeCategory !== item.key && styles.categoryChipRamadan,
+                item.key === "ramadan" && activeCategory === item.key && styles.categoryChipRamadanActive,
               ]}
               onPress={() => {
                 setActiveCategory(item.key);
                 if (Platform.OS !== "web") Haptics.selectionAsync();
               }}
             >
+              {item.key === "ramadan" && (
+                <Ionicons
+                  name="moon"
+                  size={13}
+                  color={activeCategory === item.key ? Colors.white : "#1B4332"}
+                  style={{ marginRight: 4 }}
+                />
+              )}
               <Text
                 style={[
                   styles.categoryText,
                   activeCategory === item.key && styles.categoryTextActive,
+                  item.key === "ramadan" && activeCategory !== item.key && styles.categoryTextRamadan,
                 ]}
               >
                 {item.label}
@@ -207,6 +225,8 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   categoryChip: {
+    flexDirection: "row",
+    alignItems: "center",
     paddingHorizontal: 18,
     paddingVertical: 8,
     borderRadius: 20,
@@ -218,6 +238,14 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primary,
     borderColor: Colors.primary,
   },
+  categoryChipRamadan: {
+    backgroundColor: "#E8F5E9",
+    borderColor: "#C8E6C9",
+  },
+  categoryChipRamadanActive: {
+    backgroundColor: "#1B4332",
+    borderColor: "#1B4332",
+  },
   categoryText: {
     fontSize: 14,
     fontWeight: "600",
@@ -225,6 +253,9 @@ const styles = StyleSheet.create({
   },
   categoryTextActive: {
     color: Colors.white,
+  },
+  categoryTextRamadan: {
+    color: "#1B4332",
   },
   list: {
     paddingHorizontal: 20,
@@ -241,6 +272,10 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.06,
     shadowRadius: 8,
     elevation: 2,
+  },
+  menuCardRamadan: {
+    borderWidth: 1,
+    borderColor: "#C8E6C9",
   },
   menuImage: {
     width: 100,
@@ -271,6 +306,16 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
+  ramadanBadge: {
+    width: 18,
+    height: 18,
+    borderRadius: 4,
+    borderWidth: 1,
+    borderColor: "#1B4332",
+    backgroundColor: "#E8F5E9",
+    justifyContent: "center",
+    alignItems: "center",
+  },
   menuDesc: {
     fontSize: 12,
     color: Colors.textSecondary,
@@ -284,7 +329,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   menuPrice: {
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "700",
     color: Colors.primary,
   },
