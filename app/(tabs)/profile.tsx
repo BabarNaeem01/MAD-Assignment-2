@@ -14,6 +14,7 @@ import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
 import Colors from "@/constants/colors";
 import { useApp } from "@/lib/store";
+import { formatPrice } from "@/lib/data";
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
@@ -54,6 +55,8 @@ export default function ProfileScreen() {
     );
   }
 
+  const isStaff = user?.role === "manager" || user?.role === "admin";
+
   const menuItems: { icon: string; label: string; value?: string; onPress?: () => void }[] = [
     { icon: "receipt-outline", label: "Order History", value: `${orders.length} orders`, onPress: () => router.push("/(tabs)/orders") },
     { icon: "calendar-outline", label: "Reservations", value: `${reservations.filter((r) => r.status === "confirmed").length} active` },
@@ -75,7 +78,7 @@ export default function ProfileScreen() {
       </View>
 
       <View style={styles.profileCard}>
-        <View style={styles.avatar}>
+        <View style={[styles.avatar, isStaff && { backgroundColor: "#1B4332" }]}>
           <Text style={styles.avatarText}>
             {user?.name?.charAt(0).toUpperCase() || "U"}
           </Text>
@@ -83,8 +86,34 @@ export default function ProfileScreen() {
         <View style={styles.profileInfo}>
           <Text style={styles.profileName}>{user?.name}</Text>
           <Text style={styles.profileEmail}>{user?.email}</Text>
+          {isStaff && (
+            <View style={styles.roleBadge}>
+              <Ionicons name="shield-checkmark" size={12} color="#1B4332" />
+              <Text style={styles.roleBadgeText}>{user?.role === "admin" ? "Administrator" : "Manager"}</Text>
+            </View>
+          )}
         </View>
       </View>
+
+      {isStaff && (
+        <Pressable
+          style={styles.dashboardBtn}
+          onPress={() => router.push("/dashboard")}
+        >
+          <View style={styles.dashboardIcon}>
+            <Ionicons name="grid-outline" size={22} color="#1B4332" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.dashboardTitle}>
+              {user?.role === "admin" ? "Admin Dashboard" : "Manager Dashboard"}
+            </Text>
+            <Text style={styles.dashboardSubtitle}>
+              Manage orders, menu, and settings
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={Colors.textLight} />
+        </Pressable>
+      )}
 
       <View style={styles.statsRow}>
         <View style={styles.statCard}>
@@ -96,7 +125,7 @@ export default function ProfileScreen() {
           <Text style={styles.statLabel}>Reservations</Text>
         </View>
         <View style={styles.statCard}>
-          <Text style={styles.statNum}>${orders.reduce((s, o) => s + o.total, 0).toFixed(0)}</Text>
+          <Text style={styles.statNum}>{formatPrice(orders.reduce((s, o) => s + o.total, 0))}</Text>
           <Text style={styles.statLabel}>Total Spent</Text>
         </View>
       </View>
@@ -234,6 +263,52 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
     marginTop: 2,
   },
+  roleBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "#E8F5E9",
+    alignSelf: "flex-start",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+    marginTop: 6,
+  },
+  roleBadgeText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: "#1B4332",
+  },
+  dashboardBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    marginHorizontal: 20,
+    marginTop: 12,
+    padding: 16,
+    backgroundColor: "#E8F5E9",
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "#C8E6C9",
+  },
+  dashboardIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: "#C8E6C9",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  dashboardTitle: {
+    fontSize: 15,
+    fontFamily: "PlayfairDisplay_600SemiBold",
+    color: "#1B4332",
+  },
+  dashboardSubtitle: {
+    fontSize: 12,
+    color: "#2D6A4F",
+    marginTop: 2,
+  },
   statsRow: {
     flexDirection: "row",
     paddingHorizontal: 20,
@@ -253,7 +328,7 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   statNum: {
-    fontSize: 20,
+    fontSize: 16,
     fontWeight: "700",
     color: Colors.primary,
   },

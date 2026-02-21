@@ -12,13 +12,19 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import Colors from "@/constants/colors";
 import { useApp } from "@/lib/store";
-import { Order } from "@/lib/data";
+import { Order, formatPrice } from "@/lib/data";
 
 const STATUS_CONFIG: Record<string, { color: string; icon: string; label: string }> = {
   preparing: { color: "#F39C12", icon: "time-outline", label: "Preparing" },
   ready: { color: "#2ECC71", icon: "checkmark-circle-outline", label: "Ready" },
   delivered: { color: "#5C6BC0", icon: "checkmark-done-outline", label: "Delivered" },
   cancelled: { color: Colors.error, icon: "close-circle-outline", label: "Cancelled" },
+};
+
+const PAYMENT_LABELS: Record<string, string> = {
+  jazzcash: "JazzCash",
+  easypaisa: "Easypaisa",
+  cod: "Cash on Delivery",
 };
 
 function OrderCard({ order }: { order: Order }) {
@@ -43,13 +49,19 @@ function OrderCard({ order }: { order: Order }) {
           <View key={item.menuItem.id} style={styles.orderItem}>
             <Text style={styles.orderItemQty}>{item.quantity}x</Text>
             <Text style={styles.orderItemName}>{item.menuItem.name}</Text>
-            <Text style={styles.orderItemPrice}>${(item.menuItem.price * item.quantity).toFixed(2)}</Text>
+            <Text style={styles.orderItemPrice}>{formatPrice(item.menuItem.price * item.quantity)}</Text>
           </View>
         ))}
       </View>
       <View style={styles.orderFooter}>
-        <Text style={styles.totalLabel}>Total</Text>
-        <Text style={styles.totalAmount}>${order.total.toFixed(2)}</Text>
+        <View style={styles.paymentMethodRow}>
+          <Ionicons name="card-outline" size={14} color={Colors.textSecondary} />
+          <Text style={styles.paymentMethodText}>{PAYMENT_LABELS[order.paymentMethod] || order.paymentMethod}</Text>
+        </View>
+        <View style={styles.totalCol}>
+          <Text style={styles.totalLabel}>Total</Text>
+          <Text style={styles.totalAmount}>{formatPrice(order.total)}</Text>
+        </View>
       </View>
     </View>
   );
@@ -238,9 +250,20 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingTop: 12,
   },
+  paymentMethodRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  paymentMethodText: {
+    fontSize: 13,
+    color: Colors.textSecondary,
+  },
+  totalCol: {
+    alignItems: "flex-end",
+  },
   totalLabel: {
-    fontSize: 14,
-    fontWeight: "600",
+    fontSize: 12,
     color: Colors.textSecondary,
   },
   totalAmount: {

@@ -95,6 +95,13 @@ export default function LoginScreen() {
           <Text style={styles.loginBtnText}>{loading ? "Signing in..." : "Sign In"}</Text>
         </Pressable>
 
+        <View style={styles.staffHint}>
+          <Ionicons name="information-circle-outline" size={16} color={Colors.textLight} />
+          <Text style={styles.staffHintText}>
+            Staff login: admin@tajmahal.pk or manager@tajmahal.pk (password: admin123 / manager123)
+          </Text>
+        </View>
+
         <View style={styles.footer}>
           <Text style={styles.footerText}>Don't have an account?</Text>
           <Pressable onPress={() => { router.back(); router.push("/register"); }}>
@@ -162,6 +169,21 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontWeight: "700",
     color: Colors.white,
+  },
+  staffHint: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+    marginTop: 20,
+    padding: 12,
+    backgroundColor: Colors.surfaceAlt,
+    borderRadius: 10,
+  },
+  staffHintText: {
+    flex: 1,
+    fontSize: 12,
+    color: Colors.textSecondary,
+    lineHeight: 18,
   },
   footer: {
     flexDirection: "row",

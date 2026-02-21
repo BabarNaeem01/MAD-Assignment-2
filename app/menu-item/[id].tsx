@@ -16,7 +16,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import * as Haptics from "expo-haptics";
 import Colors from "@/constants/colors";
 import { useApp } from "@/lib/store";
-import { MENU_ITEMS } from "@/lib/data";
+import { MENU_ITEMS, formatPrice } from "@/lib/data";
 
 const { width } = Dimensions.get("window");
 
@@ -40,6 +40,8 @@ export default function MenuItemDetail() {
     if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
   };
 
+  const isRamadan = item.category === "ramadan";
+
   return (
     <View style={styles.container}>
       <ScrollView showsVerticalScrollIndicator={false} bounces={false}>
@@ -59,7 +61,7 @@ export default function MenuItemDetail() {
           {item.isSpecial && (
             <View style={styles.specialTag}>
               <Ionicons name="star" size={14} color={Colors.accent} />
-              <Text style={styles.specialTagText}>Daily Special</Text>
+              <Text style={styles.specialTagText}>{isRamadan ? "Ramadan Special" : "Daily Special"}</Text>
             </View>
           )}
         </View>
@@ -67,7 +69,7 @@ export default function MenuItemDetail() {
         <View style={styles.content}>
           <View style={styles.titleRow}>
             <Text style={styles.name}>{item.name}</Text>
-            <Text style={styles.price}>${item.price.toFixed(2)}</Text>
+            <Text style={styles.price}>{formatPrice(item.price)}</Text>
           </View>
 
           <View style={styles.badges}>
@@ -79,6 +81,12 @@ export default function MenuItemDetail() {
               <View style={[styles.badge, { backgroundColor: "#E6F4EA" }]}>
                 <Ionicons name="leaf" size={14} color="#2ECC71" />
                 <Text style={[styles.badgeText, { color: "#2ECC71" }]}>Vegetarian</Text>
+              </View>
+            )}
+            {isRamadan && (
+              <View style={[styles.badge, { backgroundColor: "#E8F5E9" }]}>
+                <Ionicons name="moon" size={14} color="#1B4332" />
+                <Text style={[styles.badgeText, { color: "#1B4332" }]}>Ramadan</Text>
               </View>
             )}
             {item.spiceLevel > 0 && (
@@ -98,7 +106,7 @@ export default function MenuItemDetail() {
           <View style={styles.categoryInfo}>
             <Ionicons name="restaurant-outline" size={16} color={Colors.textSecondary} />
             <Text style={styles.categoryText}>
-              {item.category.charAt(0).toUpperCase() + item.category.slice(1)}
+              {item.category === "ramadan" ? "Ramadan Special" : item.category.charAt(0).toUpperCase() + item.category.slice(1)}
             </Text>
           </View>
         </View>
@@ -113,7 +121,7 @@ export default function MenuItemDetail() {
         <Pressable style={styles.addBtn} onPress={handleAdd}>
           <Ionicons name="add-circle-outline" size={22} color={Colors.white} />
           <Text style={styles.addBtnText}>
-            {inCart ? "Add Another" : "Add to Cart"} - ${item.price.toFixed(2)}
+            {inCart ? "Add Another" : "Add to Cart"} - {formatPrice(item.price)}
           </Text>
         </Pressable>
       </View>
@@ -182,7 +190,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   price: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: "700",
     color: Colors.primary,
     marginLeft: 12,
@@ -191,6 +199,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 8,
     marginTop: 14,
+    flexWrap: "wrap",
   },
   badge: {
     flexDirection: "row",

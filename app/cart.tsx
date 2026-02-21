@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   StyleSheet,
   Text,
@@ -15,7 +15,13 @@ import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
 import Colors from "@/constants/colors";
 import { useApp } from "@/lib/store";
-import { CartItem } from "@/lib/data";
+import { CartItem, formatPrice } from "@/lib/data";
+
+const PAYMENT_METHODS = [
+  { key: "jazzcash" as const, label: "JazzCash", icon: "phone-portrait-outline", color: "#E2001A" },
+  { key: "easypaisa" as const, label: "Easypaisa", icon: "wallet-outline", color: "#00A651" },
+  { key: "cod" as const, label: "Cash on Delivery", icon: "cash-outline", color: "#F39C12" },
+];
 
 function CartItemRow({ item }: { item: CartItem }) {
   const { updateCartQuantity, removeFromCart } = useApp();
@@ -25,7 +31,7 @@ function CartItemRow({ item }: { item: CartItem }) {
       <Image source={{ uri: item.menuItem.image }} style={styles.itemImage} contentFit="cover" />
       <View style={styles.itemInfo}>
         <Text style={styles.itemName}>{item.menuItem.name}</Text>
-        <Text style={styles.itemPrice}>${(item.menuItem.price * item.quantity).toFixed(2)}</Text>
+        <Text style={styles.itemPrice}>{formatPrice(item.menuItem.price * item.quantity)}</Text>
       </View>
       <View style={styles.quantityControls}>
         <Pressable
@@ -59,8 +65,10 @@ function CartItemRow({ item }: { item: CartItem }) {
 export default function CartScreen() {
   const insets = useSafeAreaInsets();
   const { cart, getCartTotal, clearCart, placeOrder, isLoggedIn } = useApp();
+  const [selectedPayment, setSelectedPayment] = useState<"jazzcash" | "easypaisa" | "cod">("cod");
+  const [loading, setLoading] = useState(false);
   const total = getCartTotal();
-  const tax = total * 0.13;
+  const tax = Math.round(total * 0.16);
   const grandTotal = total + tax;
 
   const handleOrder = async () => {
@@ -70,12 +78,15 @@ export default function CartScreen() {
     }
     if (cart.length === 0) return;
 
-    const order = await placeOrder();
+    setLoading(true);
+    const order = await placeOrder(selectedPayment);
+    setLoading(false);
     if (order) {
       if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      const methodLabel = PAYMENT_METHODS.find((m) => m.key === selectedPayment)?.label || selectedPayment;
       Alert.alert(
         "Order Placed",
-        `Your order #${order.id.slice(0, 8).toUpperCase()} has been placed successfully!`,
+        `Your order #${order.id.slice(0, 8).toUpperCase()} has been placed successfully!\n\nPayment: ${methodLabel}\nTotal: ${formatPrice(order.total + Math.round(order.total * 0.16))}`,
         [{ text: "OK", onPress: () => router.back() }]
       );
     }
@@ -115,24 +126,63 @@ export default function CartScreen() {
             </Pressable>
           ) : null
         }
+        ListFooterComponent={
+          cart.length > 0 ? (
+            <View style={styles.paymentSection}>
+              <Text style={styles.paymentTitle}>Payment Method</Text>
+              {PAYMENT_METHODS.map((method) => (
+                <Pressable
+                  key={method.key}
+                  style={[
+                    styles.paymentOption,
+                    selectedPayment === method.key && styles.paymentOptionActive,
+                    selectedPayment === method.key && { borderColor: method.color },
+                  ]}
+                  onPress={() => {
+                    setSelectedPayment(method.key);
+                    if (Platform.OS !== "web") Haptics.selectionAsync();
+                  }}
+                >
+                  <View style={[styles.paymentIcon, { backgroundColor: method.color + "15" }]}>
+                    <Ionicons name={method.icon as any} size={20} color={method.color} />
+                  </View>
+                  <Text style={styles.paymentLabel}>{method.label}</Text>
+                  <View style={[
+                    styles.radio,
+                    selectedPayment === method.key && styles.radioActive,
+                    selectedPayment === method.key && { borderColor: method.color },
+                  ]}>
+                    {selectedPayment === method.key && (
+                      <View style={[styles.radioDot, { backgroundColor: method.color }]} />
+                    )}
+                  </View>
+                </Pressable>
+              ))}
+            </View>
+          ) : null
+        }
       />
 
       {cart.length > 0 && (
         <View style={[styles.footer, { paddingBottom: (insets.bottom || (Platform.OS === "web" ? 34 : 0)) + 16 }]}>
           <View style={styles.summaryRow}>
             <Text style={styles.summaryLabel}>Subtotal</Text>
-            <Text style={styles.summaryValue}>${total.toFixed(2)}</Text>
+            <Text style={styles.summaryValue}>{formatPrice(total)}</Text>
           </View>
           <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Tax (13%)</Text>
-            <Text style={styles.summaryValue}>${tax.toFixed(2)}</Text>
+            <Text style={styles.summaryLabel}>GST (16%)</Text>
+            <Text style={styles.summaryValue}>{formatPrice(tax)}</Text>
           </View>
           <View style={[styles.summaryRow, styles.totalRow]}>
             <Text style={styles.totalLabel}>Total</Text>
-            <Text style={styles.totalValue}>${grandTotal.toFixed(2)}</Text>
+            <Text style={styles.totalValue}>{formatPrice(grandTotal)}</Text>
           </View>
-          <Pressable style={styles.orderBtn} onPress={handleOrder}>
-            <Text style={styles.orderBtnText}>Place Order</Text>
+          <Pressable
+            style={[styles.orderBtn, loading && { opacity: 0.6 }]}
+            onPress={handleOrder}
+            disabled={loading}
+          >
+            <Text style={styles.orderBtnText}>{loading ? "Placing Order..." : "Place Order"}</Text>
           </Pressable>
         </View>
       )}
@@ -218,6 +268,65 @@ const styles = StyleSheet.create({
     color: Colors.text,
     minWidth: 20,
     textAlign: "center",
+  },
+  paymentSection: {
+    marginTop: 20,
+    marginBottom: 10,
+  },
+  paymentTitle: {
+    fontSize: 17,
+    fontFamily: "PlayfairDisplay_600SemiBold",
+    color: Colors.text,
+    marginBottom: 12,
+  },
+  paymentOption: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 14,
+    borderRadius: 14,
+    backgroundColor: Colors.surface,
+    borderWidth: 2,
+    borderColor: Colors.border,
+    marginBottom: 10,
+  },
+  paymentOptionActive: {
+    backgroundColor: Colors.surface,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  paymentIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  paymentLabel: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: "600",
+    color: Colors.text,
+  },
+  radio: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 2,
+    borderColor: Colors.textLight,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  radioActive: {
+    borderWidth: 2,
+  },
+  radioDot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
   },
   footer: {
     paddingHorizontal: 20,
